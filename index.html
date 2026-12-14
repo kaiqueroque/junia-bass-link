@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Junia Bass — Link único</title>
+<meta name="description" content="Junia Bass, cantora de Goiânia. Ouça Morena do App, veja a agenda e fale para contratação.">
+<style>
+  :root{--bg:#17101f;--card:#241733;--accent:#e8b84b;--text:#fff8ec;--muted:#cbb8dd}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#3a2158 0%,var(--bg) 60%);color:var(--text);min-height:100vh;padding:32px 18px 48px}
+  main{max-width:480px;margin:0 auto;text-align:center}
+  .avatar{width:112px;height:112px;border-radius:50%;margin:0 auto 16px;background:linear-gradient(135deg,var(--accent),#b0529e);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;color:#241733;border:3px solid var(--accent)}
+  h1{font-size:32px;letter-spacing:.5px}
+  .sub{color:var(--muted);margin:6px 0 4px}
+  .song{display:inline-block;margin:12px 0 26px;padding:7px 16px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-size:14px}
+  a.btn{display:block;background:var(--card);color:var(--text);text-decoration:none;padding:17px 20px;border-radius:16px;margin:12px 0;font-size:17px;font-weight:600;border:1px solid rgba(232,184,75,.35);transition:transform .15s,border-color .15s}
+  a.btn:hover,a.btn:focus{transform:translateY(-2px);border-color:var(--accent)}
+  a.btn.primary{background:var(--accent);color:#241733}
+  .todo{font-size:12px;font-weight:400;opacity:.75;display:block;margin-top:3px}
+  section{margin-top:36px;text-align:left}
+  h2{font-size:20px;text-align:center;margin-bottom:14px;color:var(--accent)}
+  .agenda-item{background:var(--card);border-radius:14px;padding:14px 18px;margin:10px 0;border:1px solid rgba(255,255,255,.08)}
+  .agenda-item b{display:block}
+  .agenda-item span{color:var(--muted);font-size:14px}
+  .empty{color:var(--muted);text-align:center;padding:18px;background:rgba(255,255,255,.04);border-radius:14px}
+  footer{margin-top:40px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <!-- Foto: trocar o círculo JB por uma foto real depois -->
+  <div class="avatar" aria-hidden="true">JB</div>
+  <h1>Junia Bass</h1>
+  <p class="sub">Cantora · Goiânia (GO)</p>
+  <span class="song">🎵 Ouça: Morena do App</span>
+
+  <!--
+    PLACEHOLDERS — definir depois:
+    Trocar cada href="#" pelo link real e apagar o <span class="todo">.
+    WhatsApp: https://wa.me/55DDDNUMERO  |  E-mail: mailto:contato@exemplo.com.br
+  -->
+  <a class="btn primary" href="#">Contrate pelo WhatsApp<span class="todo">número a definir</span></a>
+  <a class="btn" href="#">E-mail profissional<span class="todo">endereço a definir — ex.: contato@juniabass.com.br</span></a>
+  <a class="btn" href="#">Instagram</a>
+  <a class="btn" href="#">TikTok</a>
+  <a class="btn" href="#">YouTube</a>
+  <a class="btn" href="#">Ouvir no streaming<span class="todo">Spotify e demais plataformas a definir</span></a>
+
+  <section>
+    <h2>Agenda de shows</h2>
+    <div id="agenda"><p class="empty">Agenda em atualização — em breve as próximas datas aqui.</p></div>
+  </section>
+
+  <footer>Junia Bass · Goiânia (GO)</footer>
+</main>
+<script>
+  // A agenda fica no arquivo agenda.json, fácil de editar sem mexer no HTML.
+  // Formato de cada show: {"data":"2026-12-20","cidade":"Goiânia (GO)","casa":"Nome da casa"}
+  fetch('agenda.json').then(r=>r.json()).then(shows=>{
+    if(!shows.length) return;
+    document.getElementById('agenda').innerHTML = shows.map(s=>{
+      const d = new Date(s.data+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',weekday:'short'});
+      return `<div class="agenda-item"><b>${d}</b><span>${s.casa} — ${s.cidade}</span></div>`;
+    }).join('');
+  }).catch(()=>{});
+</script>
+</body>
+</html>
