@@ -116,17 +116,72 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff
 </div>
 </div>
 <script>
-  // A agenda fica no arquivo agenda.json, fácil de editar sem mexer no HTML.
-  // Formato de cada show: {"data":"2026-12-20","cidade":"Goiânia (GO)","casa":"Nome da casa"}
-  fetch('agenda.json').then(r=>r.json()).then(shows=>{
-    if(!shows.length) return;
-    document.getElementById('agenda').innerHTML = shows.map(s=>{
-      const d = new Date(s.data+'T12:00:00');
-      const dia = d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
-      const cidade = s.cidade.replace(/\s*\(GO\)$/,'');
-      return `<div class="show"><b>${dia}</b><span>${s.casa}<br>${cidade}</span></div>`;
+  // Agenda automática: o site lê os próximos shows da agenda pública
+  // "Agenda Junia Bass" no Google Agenda (formato iCal). A Ju/Junia
+  // atualizam os eventos lá e o site mostra sozinho, sem editar código.
+  // Se a leitura falhar (rede, CORS ou formato), cai para o agenda.json.
+  const ICAL_URL = 'https://calendar.google.com/calendar/ical/6474afc318d8e43c3d537c98d86a20e0d1d98b88b6bb549c77eaa208f4005c7d%40group.calendar.google.com/public/basic.ics';
+
+  // Desenha os cards da agenda no layout aprovado.
+  function mostrarShows(shows) {
+    if (!shows.length) return;
+    document.getElementById('agenda').innerHTML = shows.map(s => {
+      const d = new Date(s.data + 'T12:00:00');
+      const dia = d.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
+      const cidade = (s.cidade || '').replace(/\s*\(GO\)$/, '');
+      return `<div class="show"><b>${dia}</b><span>${s.casa}${cidade ? '<br>' + cidade : ''}</span></div>`;
     }).join('');
-  }).catch(()=>{});
+  }
+
+  // Extrai os eventos do texto iCal: data (DTSTART), título (SUMMARY)
+  // e local (LOCATION). Linhas quebradas do iCal começam com espaço.
+  function lerIcal(texto) {
+    const linhas = texto.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+    const shows = [];
+    let atual = null;
+    for (const linha of linhas) {
+      if (linha === 'BEGIN:VEVENT') atual = {};
+      else if (linha === 'END:VEVENT' && atual) { shows.push(atual); atual = null; }
+      else if (atual) {
+        const corte = linha.indexOf(':');
+        if (corte < 0) continue;
+        const campo = linha.slice(0, corte).split(';')[0];
+        const valor = linha.slice(corte + 1).replace(/\\,/g, ',').replace(/\\;/g, ';').trim();
+        if (campo === 'DTSTART') {
+          const m = valor.match(/(\d{4})(\d{2})(\d{2})/);
+          if (m) atual.data = `${m[1]}-${m[2]}-${m[3]}`;
+        } else if (campo === 'SUMMARY') {
+          // Título no padrão "Show — Banda Malaguetta": mostra só a casa/banda.
+          atual.casa = valor.replace(/^Show\s*[—-]\s*/i, '');
+        } else if (campo === 'LOCATION') {
+          atual.cidade = valor;
+        }
+      }
+    }
+    return shows.filter(s => s.data && s.casa);
+  }
+
+  // Só shows de hoje em diante, ordenados por data.
+  function proximos(shows) {
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    return shows
+      .filter(s => new Date(s.data + 'T12:00:00') >= hoje)
+      .sort((a, b) => a.data.localeCompare(b.data));
+  }
+
+  // Tenta o Google Agenda; se falhar, usa o agenda.json como reserva.
+  fetch(ICAL_URL)
+    .then(r => { if (!r.ok) throw new Error('iCal ' + r.status); return r.text(); })
+    .then(texto => {
+      const shows = proximos(lerIcal(texto));
+      if (!shows.length) throw new Error('iCal sem shows futuros');
+      mostrarShows(shows);
+    })
+    .catch(() => {
+      fetch('agenda.json').then(r => r.json())
+        .then(shows => mostrarShows(proximos(shows)))
+        .catch(() => {});
+    });
 </script>
 </body>
 </html>
