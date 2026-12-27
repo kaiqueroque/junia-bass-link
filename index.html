@@ -168,6 +168,10 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff
             }
           }
         } else if (campo === 'DESCRIPTION') {
+          // Só entra no site evento marcado como show público divulgável.
+          // Show privado ou sem divulgação não leva essa marca e fica fora,
+          // mesmo se estiver na agenda.
+          if (/show p[uú]blico da junia bass/i.test(valor) && /divulgado em juniabass\.com\.br/i.test(valor)) atual.divulgavel = true;
           // Evento de dia inteiro: o horário vem anotado na descrição.
           const h = valor.match(/hor[aá]rio(?: de in[ií]cio)?\s*[:\-]?\s*(\d{1,2})h(\d{2})?/i);
           if (h && !atual.hora) atual.hora = h[2] && h[2] !== '00' ? h[1] + 'h' + h[2] : h[1] + 'h';
@@ -179,7 +183,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff
         }
       }
     }
-    return shows.filter(s => s.data && s.casa);
+    return shows.filter(s => s.data && s.casa && s.divulgavel);
   }
 
   // Só shows de hoje em diante, ordenados por data.
